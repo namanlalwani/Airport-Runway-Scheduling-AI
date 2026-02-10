@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Airport Control System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+            min-height: 100vh; 
+            color: #37474f;
+            padding: 20px;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        .gradient-header {
+            background: linear-gradient(135deg, #7986cb 0%, #5c6bc0 100%);
+            color: white; 
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(92, 107, 192, 0.15);
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .header-text h1 { font-size: 2.2rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .header-text p { font-size: 1.1rem; opacity: 0.9; font-weight: 300; }
+        .header-info { text-align: right; }
+        .time-display { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .status-badges { display: flex; gap: 10px; justify-content: flex-end; }
+        .status-badge { 
+            padding: 0.5rem 1rem; 
+            border-radius: 20px; 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            backdrop-filter: blur(10px);
+        }
+        .status-badge.active { 
+            background: rgba(102, 187, 106, 0.2); 
+            border: 1px solid rgba(102, 187, 106, 0.3); 
+            color: #388e3c; 
+        }
+        .status-badge.analyzing { 
+            background: rgba(66, 165, 245, 0.2); 
+            border: 1px solid rgba(66, 165, 245, 0.3); 
+            color: #1976d2; 
+        }
+        
+        .card { 
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 20px; 
+            padding: 1.8rem; 
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+            margin-bottom: 1.8rem; 
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(31, 38, 135, 0.15);
+        }
+        .card h2 { 
+            font-size: 1.4rem; 
+            font-weight: 600; 
+            margin-bottom: 1.2rem; 
+            color: #455a64;
+            display: flex;
+            align-items: center;
+        }
+        
+        .actions-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); 
+            gap: 1.2rem; 
+            margin-bottom: 25px; 
+        }
+        .action-btn { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 1.2rem 0.8rem; 
+            border: none; 
+            border-radius: 16px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            color: white; 
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .action-btn:hover { 
+            transform: translateY(-3px) scale(1.05); 
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .action-btn.random { background: linear-gradient(135deg, #ffb74d, #ffa726); }
+        .action-btn.standard { background: linear-gradient(135deg, #64b5f6, #42a5f5); }
+        .action-btn.emergency { background: linear-gradient(135deg, #ef5350, #f44336); }
+        .action-btn.vip { background: linear-gradient(135deg, #ba68c8, #ab47bc); }
+        .action-btn.cargo { background: linear-gradient(135deg, #ff8a65, #ff7043); }
+        .action-btn.bulk { background: linear-gradient(135deg, #4db6ac, #26a69a); }
+        
+        .weather-card { 
+            background: linear-gradient(135deg, #81d4fa, #4fc3f7);
+            color: white; 
+            box-shadow: 0 8px 25px rgba(79, 195, 247, 0.2);
+        }
+        .weather-info { display: flex; align-items: center; gap: 1.2rem; }
+        .weather-icon { font-size: 3rem; }
+        .weather-details { flex: 1; }
+        .weather-condition { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .weather-impact { font-size: 1rem; opacity: 0.9; font-weight: 300; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem; }
+        .left-column, .right-column { display: flex; flex-direction: column; }
+        
+        .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+        .mode-btn { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 1rem 0.6rem; 
+            border: 2px solid #e1f5fe; 
+            border-radius: 12px; 
+            background: rgba(255, 255, 255, 0.6); 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            font-weight: 600; 
+            color: #546e7a; 
+            font-size: 0.85rem;
+            backdrop-filter: blur(10px);
+        }
+        .mode-btn:hover { 
+            border-color: #4fc3f7; 
+            transform: translateY(-2px); 
+            background: rgba(255, 255, 255, 0.8);
+        }
+        .mode-btn.active { 
+            border-color: #4fc3f7; 
+            background: linear-gradient(135deg, #4fc3f7, #29b6f6); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(41, 182, 246, 0.3);
+        }
+        
+        .current-mode { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 1rem; 
+            background: rgba(225, 245, 254, 0.5); 
+            border-radius: 12px; 
+            font-weight: 600; 
+            font-size: 0.95rem;
+            backdrop-filter: blur(5px);
+        }
+        .mode-text { color: #0288d1; font-weight: 700; }
+        
+        .runways-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1.2rem; }
+        .runway { 
+            padding: 1.2rem 0.8rem; 
+            border-radius: 14px; 
+            text-align: center; 
+            font-weight: 600; 
+            font-size: 0.9rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .runway::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.7);
+            transition: width 0.5s linear;
+        }
+        .runway.free { 
+            background: linear-gradient(135deg, #a5d6a7, #81c784);
+            color: white; 
+        }
+        .runway.free::after {
+            width: 0%;
+        }
+        .runway.processing { 
+            background: linear-gradient(135deg, #ffcc80, #ffb74d);
+            color: white; 
+        }
+        .runway.processing::after {
+            width: 100%;
+        }
+        
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; }
+        .count-badge { 
+            padding: 0.4rem 0.8rem; 
+            border-radius: 20px; 
+            font-size: 0.85rem; 
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+        }
+        .active-count { background: rgba(200, 230, 201, 0.6); color: #2e7d32; }
+        .queued-count { background: rgba(255, 245, 157, 0.6); color: #f57f17; }
+        
+        .flights-container { display: flex; flex-direction: column; gap: 1.2rem; max-height: 450px; overflow-y: auto; padding-right: 5px; }
+        .flight-card { 
+            border: 1px solid rgba(255, 255, 255, 0.3); 
+            border-radius: 14px; 
+            padding: 1.2rem; 
+            background: rgba(255, 255, 255, 0.7);
+            transition: all 0.3s ease; 
+            backdrop-filter: blur(10px);
+        }
+        .flight-card:hover { 
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); 
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .urgency-critical { border-left: 5px solid #ef5350; background: linear-gradient(135deg, rgba(239, 83, 80, 0.1), rgba(239, 83, 80, 0.05)); }
+        .urgency-high { border-left: 5px solid #ffa726; background: linear-gradient(135deg, rgba(255, 167, 38, 0.1), rgba(255, 167, 38, 0.05)); }
+        .urgency-medium { border-left: 5px solid #ffee58; background: linear-gradient(135deg, rgba(255, 238, 88, 0.1), rgba(255, 238, 88, 0.05)); }
+        .urgency-low { border-left: 5px solid #66bb6a; background: linear-gradient(135deg, rgba(102, 187, 106, 0.1), rgba(102, 187, 106, 0.05)); }
+        
+        .flight-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+        .flight-id { font-weight: 700; font-size: 1.1rem; color: #37474f; }
+        .flight-details { color: #78909c; font-size: 0.85rem; margin-top: 0.3rem; }
+        .flight-status { padding: 0.3rem 0.7rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; }
+        .status-active { background: rgba(200, 230, 201, 0.6); color: #2e7d32; }
+        .status-queued { background: rgba(255, 245, 157, 0.6); color: #f57f17; }
+        .status-processing { background: rgba(179, 229, 252, 0.6); color: #0277bd; }
+        
+        .flight-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem; margin-bottom: 1rem; }
+        .metric-item { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: #546e7a; }
+        
+        .emergency-badge { 
+            background: linear-gradient(135deg, rgba(239, 83, 80, 0.15), rgba(239, 83, 80, 0.08)); 
+            color: #d32f2f; 
+            padding: 0.4rem 0.8rem; 
+            border-radius: 8px; 
+            font-size: 0.75rem; 
+            font-weight: 600; 
+            margin-bottom: 0.6rem; 
+            display: inline-flex; 
+            align-items: center;
+            border: 1px solid rgba(239, 83, 80, 0.2);
+        }
+        .vip-badge { 
+            background: linear-gradient(135deg, rgba(186, 104, 200, 0.15), rgba(186, 104, 200, 0.08)); 
+            color: #7b1fa2; 
+            padding: 0.4rem 0.8rem; 
+            border-radius: 8px; 
+            font-size: 0.75rem; 
+            font-weight: 600; 
+            margin-bottom: 0.6rem; 
+            display: inline-flex; 
+            align-items: center;
+            border: 1px solid rgba(186, 104, 200, 0.2);
+        }
+        
+        .ai-analysis { 
+            background: linear-gradient(135deg, rgba(66, 165, 245, 0.1), rgba(66, 165, 245, 0.05)); 
+            padding: 0.8rem; 
+            border-radius: 10px; 
+            border-left: 4px solid #42a5f5; 
+            margin-top: 1rem; 
+            font-size: 0.85rem;
+            backdrop-filter: blur(5px);
+        }
+        .ai-recommendation { 
+            background: linear-gradient(135deg, rgba(66, 165, 245, 0.2), rgba(66, 165, 245, 0.1)); 
+            color: #1565c0; 
+            padding: 0.5rem; 
+            border-radius: 6px; 
+            font-weight: 600; 
+            font-size: 0.8rem; 
+            margin-top: 0.6rem;
+        }
+        
+        .insights-container { display: flex; flex-direction: column; gap: 1rem; }
+        .insight-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 0.8rem; 
+            background: rgba(255, 255, 255, 0.6); 
+            border-radius: 10px; 
+            font-size: 0.85rem;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .insight-label { font-weight: 500; color: #546e7a; }
+        .insight-value { font-weight: 700; font-size: 0.95rem; }
+        .value-high { color: #d32f2f; }
+        .value-medium { color: #f57c00; }
+        .value-low { color: #388e3c; }
+        .value-neutral { color: #78909c; }
+        
+        .empty-state { 
+            text-align: center; 
+            padding: 2.5rem; 
+            color: #90a4ae; 
+            font-size: 0.95rem;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 12px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal { 
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0, 0, 0, 0.4); 
+            z-index: 1000; 
+            align-items: center; 
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal.show { display: flex; }
+        .modal-content { 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 2rem; 
+            border-radius: 20px; 
+            width: 90%; 
+            max-width: 600px; 
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .modal-content h3 { 
+            margin-bottom: 1.5rem; 
+            color: #455a64; 
+            font-size: 1.4rem;
+            text-align: center;
+        }
+        .modal-field { margin-bottom: 1.2rem; }
+        .modal-field label { 
+            display: block; 
+            margin-bottom: 0.6rem; 
+            font-weight: 600; 
+            color: #546e7a; 
+            font-size: 0.95rem; 
+        }
+        .modal-field input, .modal-field select { 
+            width: 100%; 
+            padding: 0.8rem; 
+            border: 1px solid #e1f5fe; 
+            border-radius: 10px; 
+            font-size: 0.95rem;
+            background: rgba(255, 255, 255, 0.8);
+            transition: border-color 0.3s ease;
+        }
+        .modal-field input:focus, .modal-field select:focus {
+            outline: none;
+            border-color: #4fc3f7;
+            box-shadow: 0 0 0 3px rgba(79, 195, 247, 0.1);
+        }
+        .modal-actions { display: flex; gap: 1.2rem; margin-top: 1.8rem; }
+        .btn-primary { 
+            background: linear-gradient(135deg, #4fc3f7, #29b6f6); 
+            color: white; 
+            border: none; 
+            padding: 0.8rem 1.5rem; 
+            border-radius: 10px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            flex: 1; 
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        .btn-secondary { 
+            background: linear-gradient(135deg, #b0bec5, #90a4ae); 
+            color: white; 
+            border: none; 
+            padding: 0.8rem 1.5rem; 
+            border-radius: 10px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            flex: 1; 
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover { 
+            background: linear-gradient(135deg, #29b6f6, #039be5);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(41, 182, 246, 0.3);
+        }
+        .btn-secondary:hover { 
+            background: linear-gradient(135deg, #90a4ae, #78909c);
+            transform: translateY(-2px);
+        }
+        
+        .notification { 
+            position: fixed; 
+            top: 25px; 
+            right: 25px; 
+            padding: 1.2rem 1.8rem; 
+            border-radius: 12px; 
+            color: white; 
+            font-weight: 600; 
+            z-index: 1001; 
+            transform: translateX(400px); 
+            transition: transform 0.4s ease; 
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .notification.show { transform: translateX(0); }
+        .notification.success { background: linear-gradient(135deg, #66bb6a, #4caf50); }
+        .notification.error { background: linear-gradient(135deg, #ef5350, #f44336); }
+        
+        .fade-in { animation: fadeIn 0.6s ease-in; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(15px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        
+        .flights-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .flights-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+        .flights-container::-webkit-scrollbar-thumb {
+            background: rgba(79, 195, 247, 0.5);
+            border-radius: 3px;
+        }
+        .flights-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(79, 195, 247, 0.7);
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .progress-container {
+            margin-top: 1rem;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 0.5rem;
+        }
+        .progress-bar {
+            height: 10px;
+            background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            text-align: center;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            color: #546e7a;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .header-content { flex-direction: column; text-align: center; gap: 1.2rem; }
+            .header-info { text-align: center; }
+            .status-badges { justify-content: center; }
+            .actions-grid { grid-template-columns: repeat(2, 1fr); }
+            .mode-grid { grid-template-columns: repeat(2, 1fr); }
+            .header-text h1 { font-size: 1.8rem; }
+            .container { padding: 0 15px; }
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="gradient-header">
+            <div class="header-content">
+                <div class="header-text">
+                    <h1>
+                        <i class="fas fa-brain mr-3"></i>
+                        AI Airport Control
+                    </h1>
+                    <p>Advanced Flight Management with Dynamic Processing Times</p>
+                </div>
+                <div class="header-info">
+                    <div class="time-display">
+                        <i class="fas fa-clock mr-2"></i>
+                        <span id="current-time">Loading...</span>
+                    </div>
+                    <div class="status-badges">
+                        <div class="status-badge active">
+                            <i class="fas fa-check-circle mr-2"></i>
+                            System Active
+                        </div>
+                        <div class="status-badge analyzing">
+                            <i class="fas fa-microchip mr-2"></i>
+                            AI Analyzing
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2><i class="fas fa-bolt mr-2"></i> Quick Actions</h2>
+            <div class="actions-grid">
+                <button class="action-btn random" id="random-flight">
+                    <i class="fas fa-random fa-2x mb-2"></i>
+                    Random Flight
+                </button>
+                <button class="action-btn standard" id="add-standard">
+                    <i class="fas fa-plane fa-2x mb-2"></i>
+                    Add Flight
+                </button>
+                <button class="action-btn emergency" id="add-emergency">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    Emergency
+                </button>
+                <button class="action-btn vip" id="add-vip">
+                    <i class="fas fa-crown fa-2x mb-2"></i>
+                    VIP Flight
+                </button>
+                <button class="action-btn cargo" id="add-cargo">
+                    <i class="fas fa-box fa-2x mb-2"></i>
+                    Cargo Flight
+                </button>
+                <button class="action-btn bulk" id="add-bulk">
+                    <i class="fas fa-layer-group fa-2x mb-2"></i>
+                    Bulk Add
+                </button>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="left-column">
+                <div class="card weather-card">
+                    <h2><i class="fas fa-cloud-sun mr-2"></i> Weather Conditions</h2>
+                    <div class="weather-info">
+                        <div class="weather-icon">
+                            <i class="fas fa-sun"></i>
+                        </div>
+                        <div class="weather-details">
+                            <div class="weather-condition">Clear Skies</div>
+                            <div class="weather-impact">Minimal impact on operations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-cogs mr-2"></i> Scheduling Algorithm</h2>
+                    <div class="mode-grid">
+                        <button class="mode-btn active" data-mode="fcfs">
+                            <i class="fas fa-sort-amount-down fa-2x mb-2"></i>
+                            FCFS
+                        </button>
+                        <button class="mode-btn" data-mode="sjf">
+                            <i class="fas fa-stopwatch fa-2x mb-2"></i>
+                            SJF
+                        </button>
+                        <button class="mode-btn" data-mode="priority">
+                            <i class="fas fa-flag fa-2x mb-2"></i>
+                            Priority
+                        </button>
+                        <button class="mode-btn" data-mode="round-robin">
+                            <i class="fas fa-sync-alt fa-2x mb-2"></i>
+                            Round Robin
+                        </button>
+                        <button class="mode-btn" data-mode="ml-ai">
+                            <i class="fas fa-brain fa-2x mb-2"></i>
+                            ML/AI
+                        </button>
+                    </div>
+                    <div class="current-mode">
+                        <span>Current Algorithm:</span>
+                        <span class="mode-text">First-Come, First-Served (FCFS)</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-road mr-2"></i> Runway Status</h2>
+                    <div class="runways-grid">
+                        <div class="runway free" data-runway="09L">
+                            <div>Runway 09L</div>
+                            <small>Free</small>
+                        </div>
+                        <div class="runway free" data-runway="09R">
+                            <div>Runway 09R</div>
+                            <small>Free</small>
+                        </div>
+                        <div class="runway free" data-runway="27L">
+                            <div>Runway 27L</div>
+                            <small>Free</small>
+                        </div>
+                        <div class="runway free" data-runway="27R">
+                            <div>Runway 27R</div>
+                            <small>Free</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2><i class="fas fa-chart-line mr-2"></i> AI Insights</h2>
+                    <div class="insights-container">
+                        <div class="insight-item">
+                            <span class="insight-label">Runway Utilization</span>
+                            <span class="insight-value value-medium" id="utilization-value">0%</span>
+                        </div>
+                        <div class="insight-item">
+                            <span class="insight-label">Avg. Process Time</span>
+                            <span class="insight-value value-low" id="avg-time-value">0 sec</span>
+                        </div>
+                        <div class="insight-item">
+                            <span class="insight-label">Efficiency Score</span>
+                            <span class="insight-value value-high">95%</span>
+                        </div>
+                        <div class="insight-item">
+                            <span class="insight-label">Flights Processed</span>
+                            <span class="insight-value value-neutral" id="processed-value">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-plane-departure mr-2"></i> Active Flights</h2>
+                        <div class="count-badge active-count">
+                            <span id="active-count">0</span> Active
+                        </div>
+                    </div>
+                    <div class="flights-container" id="active-flights">
+                        <div class="empty-state">No active flights</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-clock mr-2"></i> Queued Flights</h2>
+                        <div class="count-badge queued-count">
+                            <span id="queued-count">0</span> Queued
+                        </div>
+                    </div>
+                    <div class="flights-container" id="queued-flights">
+                        <div class="empty-state">No queued flights</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="add-flight-modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-plane mr-2"></i> Add New Flight</h3>
+            <div class="form-grid">
+                <div class="modal-field">
+                    <label for="flight-id">Flight ID</label>
+                    <input type="text" id="flight-id" placeholder="e.g., AA 123">
+                </div>
+                <div class="modal-field">
+                    <label for="aircraft-type">Aircraft Type</label>
+                    <select id="aircraft-type">
+                        <option value="B737">Boeing 737</option>
+                        <option value="A320">Airbus A320</option>
+                        <option value="B787">Boeing 787</option>
+                        <option value="A330">Airbus A330</option>
+                        <option value="B777">Boeing 777</option>
+                        <option value="A350">Airbus A350</option>
+                        <option value="A380">Airbus A380</option>
+                    </select>
+                </div>
+                <div class="modal-field">
+                    <label for="flight-origin">Origin</label>
+                    <input type="text" id="flight-origin" placeholder="e.g., JFK">
+                </div>
+                <div class="modal-field">
+                    <label for="flight-destination">Destination</label>
+                    <input type="text" id="flight-destination" placeholder="e.g., LAX">
+                </div>
+                <div class="modal-field">
+                    <label for="flight-type">Flight Type</label>
+                    <select id="flight-type">
+                        <option value="standard">Standard</option>
+                        <option value="vip">VIP</option>
+                        <option value="cargo">Cargo</option>
+                        <option value="emergency">Emergency</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="cancel-flight">Cancel</button>
+                <button class="btn-primary" id="save-flight">Add Flight</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="bulk-add-modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-layer-group mr-2"></i> Bulk Add Flights</h3>
+            <div class="modal-field">
+                <label for="bulk-count">Number of Flights to Add</label>
+                <input type="number" id="bulk-count" placeholder="e.g., 5" min="1" max="20" value="5">
+            </div>
+            <div class="modal-field">
+                <label for="bulk-type">Flight Type</label>
+                <select id="bulk-type">
+                    <option value="standard">Standard</option>
+                    <option value="vip">VIP</option>
+                    <option value="cargo">Cargo</option>
+                    <option value="emergency">Emergency</option>
+                    <option value="mixed">Mixed (Random)</option>
+                </select>
+            </div>
+            <div class="progress-container" id="bulk-progress" style="display: none;">
+                <div class="progress-bar" id="bulk-progress-bar"></div>
+                <div class="progress-text" id="bulk-progress-text">Adding flights: 0/5</div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="cancel-bulk">Cancel</button>
+                <button class="btn-primary" id="start-bulk">Start Bulk Add</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <span id="notification-text">Notification message</span>
+    </div>
+
+    <script>
+        const currentTimeEl = document.getElementById('current-time');
+        const activeFlightsContainer = document.getElementById('active-flights');
+        const queuedFlightsContainer = document.getElementById('queued-flights');
+        const activeCountEl = document.getElementById('active-count');
+        const queuedCountEl = document.getElementById('queued-count');
+        const addFlightModal = document.getElementById('add-flight-modal');
+        const bulkAddModal = document.getElementById('bulk-add-modal');
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notification-text');
+        const bulkProgress = document.getElementById('bulk-progress');
+        const bulkProgressBar = document.getElementById('bulk-progress-bar');
+        const bulkProgressText = document.getElementById('bulk-progress-text');
+
+        const processingTimes = {
+            standard: { min: 4000, max: 6000 },
+            vip: { min: 3000, max: 5000 },
+            cargo: { min: 5000, max: 7000 },
+            emergency: { min: 2000, max: 4000 }
+        };
+
+        const runwayTimes = {
+            '09L': { min: 4000, max: 6000 },
+            '09R': { min: 5000, max: 7000 },
+            '27L': { min: 3000, max: 5000 },
+            '27R': { min: 6000, max: 8000 }
+        };
+
+        let flights = {
+            active: [],
+            queued: []
+        };
+
+        let stats = {
+            flightsProcessed: 0,
+            totalProcessingTime: 0,
+            runwayUtilization: 0
+        };
+
+        function updateTime() {
+            const now = new Date();
+            currentTimeEl.textContent = now.toLocaleTimeString('en-US', { 
+                hour12: true, 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function renderFlights() {
+            activeFlightsContainer.innerHTML = '';
+            queuedFlightsContainer.innerHTML = '';
+            
+            activeCountEl.textContent = flights.active.length;
+            queuedCountEl.textContent = flights.queued.length;
+            
+            flights.active.forEach(flight => {
+                activeFlightsContainer.appendChild(createFlightCard(flight, 'active'));
+            });
+            
+            flights.queued.forEach(flight => {
+                queuedFlightsContainer.appendChild(createFlightCard(flight, 'queued'));
+            });
+            
+            if (flights.active.length === 0) {
+                activeFlightsContainer.innerHTML = '<div class="empty-state">No active flights</div>';
+            }
+            if (flights.queued.length === 0) {
+                queuedFlightsContainer.innerHTML = '<div class="empty-state">No queued flights</div>';
+            }
+            
+            updateInsights();
+        }
+
+        function createFlightCard(flight, statusType) {
+            const card = document.createElement('div');
+            card.className = `flight-card fade-in urgency-${flight.urgency}`;
+            
+            let badgeHTML = '';
+            if (flight.type === 'emergency') {
+                badgeHTML = `
+                    <div class="emergency-badge">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        MEDICAL EMERGENCY - PRIORITY LANDING REQUIRED
+                    </div>
+                `;
+            } else if (flight.type === 'vip') {
+                badgeHTML = `
+                    <div class="vip-badge">
+                        <i class="fas fa-crown mr-2"></i>
+                        VIP FLIGHT - PRIORITY HANDLING REQUIRED
+                    </div>
+                `;
+            }
+            
+            let metricsHTML = '';
+            if (flight.type === 'cargo') {
+                metricsHTML = `
+                    <div class="metric-item">
+                        <i class="fas fa-clock"></i>
+                        <span>Departure: ${flight.departure}</span>
+                    </div>
+                    <div class="metric-item">
+                        <i class="fas fa-weight-hanging"></i>
+                        <span>Cargo: ${flight.cargo}</span>
+                    </div>
+                    <div class="metric-item">
+                        <i class="fas fa-gas-pump"></i>
+                        <span>Fuel: ${flight.fuel}%</span>
+                    </div>
+                    <div class="metric-item">
+                        <i class="fas fa-road"></i>
+                        <span>Runway: ${flight.runway}</span>
+                    </div>
+                `;
+            } else {
+                metricsHTML = `
+                    <div class="metric-item">
+                        <i class="fas fa-clock"></i>
+                        <span>Departure: ${flight.departure}</span>
+                    </div>
+                    <div class="metric-item">
+                        <i class="fas fa-users"></i>
+                        <span>Passengers: ${flight.passengers}</span>
+                    </div>
+                    <div class="metric-item">
+                        <i class="fas fa-gas-pump"></i>
+                        <span>Fuel: ${flight.fuel}%</span>
+                    </div>
+                    <div class="metric-item">
+                        <i class="fas fa-road"></i>
+                        <span>Runway: ${flight.runway}</span>
+                    </div>
+                `;
+            }
+            
+            card.innerHTML = `
+                ${badgeHTML}
+                <div class="flight-header">
+                    <div>
+                        <div class="flight-id">${flight.id}</div>
+                        <div class="flight-details">${flight.origin} → ${flight.destination} • ${flight.aircraft}</div>
+                    </div>
+                    <div class="flight-status status-${statusType}">${flight.status}</div>
+                </div>
+                <div class="flight-metrics">
+                    ${metricsHTML}
+                </div>
+                <div class="ai-analysis">
+                    <strong>AI Analysis:</strong> ${flight.aiAnalysis}
+                    <div class="ai-recommendation">${flight.aiRecommendation}</div>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function showNotification(message, type = 'success') {
+            notificationText.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function addRandomFlight() {
+            const airlines = ['AA', 'DL', 'UA', 'BA', 'LH', 'AF', 'EK', 'SQ'];
+            const origins = ['JFK', 'LAX', 'ORD', 'DFW', 'ATL', 'LHR', 'CDG', 'FRA'];
+            const destinations = ['SFO', 'MIA', 'DEN', 'SEA', 'DXB', 'HND', 'SYD', 'ICN'];
+            const aircraft = ['B737', 'A320', 'B787', 'A330', 'B777', 'A350', 'A380'];
+            const types = ['standard', 'standard', 'standard', 'vip', 'cargo', 'emergency'];
+            
+            const airline = airlines[Math.floor(Math.random() * airlines.length)];
+            const flightNum = Math.floor(Math.random() * 900) + 100;
+            const flightId = `${airline} ${flightNum}`;
+            const origin = origins[Math.floor(Math.random() * origins.length)];
+            const destination = destinations[Math.floor(Math.random() * destinations.length)];
+            const ac = aircraft[Math.floor(Math.random() * aircraft.length)];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            const newFlight = {
+                id: flightId,
+                origin: origin,
+                destination: destination,
+                aircraft: ac,
+                status: 'Queued',
+                departure: getRandomTime(),
+                passengers: Math.floor(Math.random() * 300) + 50,
+                fuel: Math.floor(Math.random() * 30) + 70,
+                runway: 'TBD',
+                urgency: type === 'emergency' ? 'critical' : type === 'vip' ? 'high' : type === 'cargo' ? 'low' : 'medium',
+                type: type,
+                aiAnalysis: 'New flight added to queue. Standard processing.',
+                aiRecommendation: 'Recommend: Assign to appropriate runway based on priority'
+            };
+            
+            if (type === 'cargo') {
+                newFlight.cargo = `${Math.floor(Math.random() * 50) + 30} tons`;
+            }
+            
+            flights.queued.push(newFlight);
+            renderFlights();
+            showNotification(`Flight ${flightId} added to queue`, 'success');
+            
+            processFlights();
+        }
+
+        function getRandomTime() {
+            const hours = Math.floor(Math.random() * 24);
+            const minutes = Math.floor(Math.random() * 60);
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        }
+
+        function getProcessingTime(flightType) {
+            const timeRange = processingTimes[flightType];
+            return Math.floor(Math.random() * (timeRange.max - timeRange.min)) + timeRange.min;
+        }
+
+        function getRunwayTime(runwayId) {
+            const timeRange = runwayTimes[runwayId];
+            return Math.floor(Math.random() * (timeRange.max - timeRange.min)) + timeRange.min;
+        }
+
+        function processFlights() {
+            if (flights.queued.length === 0) return;
+            
+            const freeRunways = Array.from(document.querySelectorAll('.runway.free'));
+            if (freeRunways.length === 0) return;
+            
+            for (let i = 0; i < freeRunways.length && flights.queued.length > 0; i++) {
+                const nextRunway = freeRunways[i];
+                const runwayId = nextRunway.getAttribute('data-runway');
+                
+                const algorithm = document.querySelector('.mode-btn.active').getAttribute('data-mode');
+                let nextFlightIndex = 0;
+                
+                switch(algorithm) {
+                    case 'priority':
+                        nextFlightIndex = flights.queued.findIndex(f => f.type === 'emergency');
+                        if (nextFlightIndex === -1) nextFlightIndex = flights.queued.findIndex(f => f.type === 'vip');
+                        if (nextFlightIndex === -1) nextFlightIndex = flights.queued.findIndex(f => f.type === 'standard');
+                        if (nextFlightIndex === -1) nextFlightIndex = 0;
+                        break;
+                    case 'sjf':
+                        nextFlightIndex = flights.queued.reduce((minIndex, flight, index, arr) => {
+                            const currentTime = processingTimes[flight.type].min;
+                            const minTime = processingTimes[arr[minIndex].type].min;
+                            return currentTime < minTime ? index : minIndex;
+                        }, 0);
+                        break;
+                    case 'round-robin':
+                        nextFlightIndex = 0;
+                        break;
+                    default:
+                        nextFlightIndex = 0;
+                }
+                
+                const nextFlight = flights.queued[nextFlightIndex];
+                nextFlight.runway = runwayId;
+                nextFlight.status = 'Processing';
+                
+                const flightProcessingTime = getProcessingTime(nextFlight.type);
+                const runwayProcessingTime = getRunwayTime(runwayId);
+                const totalProcessingTime = Math.max(flightProcessingTime, runwayProcessingTime);
+                
+                nextFlight.processingTime = totalProcessingTime;
+                
+                flights.active.push(nextFlight);
+                flights.queued.splice(nextFlightIndex, 1);
+                
+                nextRunway.classList.remove('free');
+                nextRunway.classList.add('processing');
+                nextRunway.querySelector('small').textContent = 'Processing';
+                
+                renderFlights();
+                showNotification(`Flight ${nextFlight.id} is now processing on runway ${runwayId}`, 'success');
+                
+                setTimeout(() => {
+                    departFlight(nextFlight, runwayId, totalProcessingTime);
+                }, totalProcessingTime);
+            }
+        }
+
+        function departFlight(flight, runwayId, processingTime) {
+            const flightIndex = flights.active.findIndex(f => f.id === flight.id);
+            if (flightIndex === -1) return;
+            
+            const runwayElements = document.querySelectorAll('.runway');
+            const processingRunway = Array.from(runwayElements).find(r => 
+                r.getAttribute('data-runway') === runwayId && r.classList.contains('processing')
+            );
+            
+            if (processingRunway) {
+                processingRunway.classList.remove('processing');
+                processingRunway.classList.add('free');
+                processingRunway.querySelector('small').textContent = 'Free';
+                
+                flights.active.splice(flightIndex, 1);
+                renderFlights();
+                
+                stats.flightsProcessed++;
+                stats.totalProcessingTime += processingTime;
+                
+                showNotification(`Flight ${flight.id} has departed from runway ${runwayId}`, 'success');
+                
+                processFlights();
+            }
+        }
+
+        function updateInsights() {
+            const runwayElements = document.querySelectorAll('.runway');
+            const busyRunways = Array.from(runwayElements).filter(r => 
+                r.classList.contains('processing')
+            ).length;
+            
+            const utilization = (busyRunways / runwayElements.length) * 100;
+            stats.runwayUtilization = utilization;
+            
+            const avgTime = stats.flightsProcessed > 0 ? 
+                Math.round(stats.totalProcessingTime / stats.flightsProcessed / 100) / 10 : 0;
+            
+            document.getElementById('utilization-value').textContent = `${Math.round(utilization)}%`;
+            document.getElementById('avg-time-value').textContent = `${avgTime} sec`;
+            document.getElementById('processed-value').textContent = stats.flightsProcessed;
+        }
+
+        function openAddFlightModal(type = 'standard') {
+            document.getElementById('flight-type').value = type;
+            addFlightModal.classList.add('show');
+        }
+
+        function openBulkAddModal() {
+            bulkAddModal.classList.add('show');
+            bulkProgress.style.display = 'none';
+            document.getElementById('bulk-count').value = 5;
+            document.getElementById('bulk-type').value = 'standard';
+        }
+
+        function processBulkFlights(count, type) {
+            bulkProgress.style.display = 'block';
+            bulkProgressBar.style.width = '0%';
+            bulkProgressText.textContent = `Adding flights: 0/${count}`;
+            
+            let added = 0;
+            const interval = setInterval(() => {
+                addBulkFlight(type);
+                added++;
+                
+                const progress = (added / count) * 100;
+                bulkProgressBar.style.width = `${progress}%`;
+                bulkProgressText.textContent = `Adding flights: ${added}/${count}`;
+                
+                if (added >= count) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        bulkAddModal.classList.remove('show');
+                        showNotification(`Successfully added ${count} flights`, 'success');
+                        processFlights();
+                    }, 500);
+                }
+            }, 300);
+        }
+
+        function addBulkFlight(type) {
+            const airlines = ['AA', 'DL', 'UA', 'BA', 'LH', 'AF', 'EK', 'SQ', 'WN', 'B6'];
+            const origins = ['JFK', 'LAX', 'ORD', 'DFW', 'ATL', 'LHR', 'CDG', 'FRA', 'SFO', 'DEN'];
+            const destinations = ['SFO', 'MIA', 'DEN', 'SEA', 'DXB', 'HND', 'SYD', 'ICN', 'MCO', 'LAS'];
+            const aircraft = ['B737', 'A320', 'B787', 'A330', 'B777', 'A350', 'A380', 'B767', 'A321', 'B747'];
+            
+            const airline = airlines[Math.floor(Math.random() * airlines.length)];
+            const flightNum = Math.floor(Math.random() * 900) + 100;
+            const flightId = `${airline} ${flightNum}`;
+            const origin = origins[Math.floor(Math.random() * origins.length)];
+            const destination = destinations[Math.floor(Math.random() * destinations.length)];
+            const ac = aircraft[Math.floor(Math.random() * aircraft.length)];
+            
+            let flightType = type;
+            if (type === 'mixed') {
+                const types = ['standard', 'standard', 'standard', 'vip', 'cargo', 'emergency'];
+                flightType = types[Math.floor(Math.random() * types.length)];
+            }
+            
+            let urgency = 'medium';
+            if (flightType === 'vip') urgency = 'high';
+            if (flightType === 'cargo') urgency = 'low';
+            if (flightType === 'emergency') urgency = 'critical';
+            
+            const newFlight = {
+                id: flightId,
+                origin: origin,
+                destination: destination,
+                aircraft: ac,
+                status: 'Queued',
+                departure: getRandomTime(),
+                passengers: Math.floor(Math.random() * 300) + 50,
+                fuel: Math.floor(Math.random() * 30) + 70,
+                runway: 'TBD',
+                urgency: urgency,
+                type: flightType,
+                aiAnalysis: 'New flight added to queue. Processing with current scheduling algorithm.',
+                aiRecommendation: 'Recommend: Assign to appropriate runway based on priority'
+            };
+            
+            if (flightType === 'cargo') {
+                newFlight.cargo = `${Math.floor(Math.random() * 50) + 30} tons`;
+            }
+            
+            flights.queued.push(newFlight);
+            renderFlights();
+        }
+
+        document.getElementById('random-flight').addEventListener('click', addRandomFlight);
+        document.getElementById('add-standard').addEventListener('click', () => openAddFlightModal('standard'));
+        document.getElementById('add-emergency').addEventListener('click', () => openAddFlightModal('emergency'));
+        document.getElementById('add-vip').addEventListener('click', () => openAddFlightModal('vip'));
+        document.getElementById('add-cargo').addEventListener('click', () => openAddFlightModal('cargo'));
+        document.getElementById('add-bulk').addEventListener('click', openBulkAddModal);
+        
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const mode = this.getAttribute('data-mode');
+                let modeText = '';
+                
+                switch(mode) {
+                    case 'fcfs':
+                        modeText = 'First-Come, First-Served (FCFS)';
+                        break;
+                    case 'sjf':
+                        modeText = 'Shortest Job First (SJF)';
+                        break;
+                    case 'priority':
+                        modeText = 'Priority Scheduling';
+                        break;
+                    case 'round-robin':
+                        modeText = 'Round Robin';
+                        break;
+                    case 'ml-ai':
+                        modeText = 'Machine Learning / AI';
+                        break;
+                }
+                
+                document.querySelector('.mode-text').textContent = modeText;
+                showNotification(`Scheduling algorithm changed to ${modeText}`, 'success');
+                
+                processFlights();
+            });
+        });
+        
+        document.getElementById('cancel-flight').addEventListener('click', () => {
+            addFlightModal.classList.remove('show');
+        });
+        
+        document.getElementById('save-flight').addEventListener('click', () => {
+            const flightId = document.getElementById('flight-id').value;
+            const origin = document.getElementById('flight-origin').value;
+            const destination = document.getElementById('flight-destination').value;
+            const aircraft = document.getElementById('aircraft-type').value;
+            const type = document.getElementById('flight-type').value;
+            
+            if (!flightId || !origin || !destination) {
+                showNotification('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            let urgency = 'medium';
+            if (type === 'emergency') urgency = 'critical';
+            if (type === 'vip') urgency = 'high';
+            if (type === 'cargo') urgency = 'low';
+            
+            const newFlight = {
+                id: flightId,
+                origin: origin,
+                destination: destination,
+                aircraft: aircraft,
+                status: 'Queued',
+                departure: getRandomTime(),
+                passengers: Math.floor(Math.random() * 300) + 50,
+                fuel: Math.floor(Math.random() * 30) + 70,
+                runway: 'TBD',
+                urgency: urgency,
+                type: type,
+                aiAnalysis: 'New flight added to queue. Processing with current scheduling algorithm.',
+                aiRecommendation: 'Recommend: Assign to appropriate runway based on priority'
+            };
+            
+            if (type === 'cargo') {
+                newFlight.cargo = `${Math.floor(Math.random() * 50) + 30} tons`;
+            }
+            
+            flights.queued.push(newFlight);
+            renderFlights();
+            addFlightModal.classList.remove('show');
+            
+            document.getElementById('flight-id').value = '';
+            document.getElementById('flight-origin').value = '';
+            document.getElementById('flight-destination').value = '';
+            
+            showNotification(`Flight ${flightId} added to queue`, 'success');
+            
+            processFlights();
+        });
+
+        document.getElementById('cancel-bulk').addEventListener('click', () => {
+            bulkAddModal.classList.remove('show');
+        });
+        
+        document.getElementById('start-bulk').addEventListener('click', () => {
+            const count = parseInt(document.getElementById('bulk-count').value);
+            const type = document.getElementById('bulk-type').value;
+            
+            if (isNaN(count) || count < 1 || count > 20) {
+                showNotification('Please enter a valid number between 1 and 20', 'error');
+                return;
+            }
+            
+            processBulkFlights(count, type);
+        });
+
+        renderFlights();
+    </script>
+</body>
+</html>
